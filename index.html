@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elevate Dashboard & Performance Hub</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Configure Babel to force classic runtime globally (avoids module imports) -->
+    <script>
+        Babel.registerPreset('custom-react', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
+    
+    <style>
+        /* Scrollbar styles for cleaner look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Smooth scale animation on load */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        /* Animated gradient banner */
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .animate-gradient {
+            background-size: 200% auto;
+            animation: gradientShift 6s ease infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#F8FAFC]">
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="custom-react">
+        const { useState, useRef, useEffect, useMemo } = React;
+
+        // --- HIGH PERFORMANCE NATIVE SVG ICONS ---
+        const Icons = {
+            Copy: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                </svg>
+            ),
+            CheckCircle2: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/>
+                </svg>
+            ),
+            Activity: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            ),
+            User: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+            ),
+            Clock: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+            ),
+            Target: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+                </svg>
+            ),
+            Calendar: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+                </svg>
+            ),
+            ChevronRight: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            ),
+            ChevronLeft: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+            ),
+            BookOpen: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+            ),
+            TrendingUp: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+                </svg>
+            ),
+            ShieldPlus: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="16"/><line x1="8" x2="16" y1="12" y2="12"/>
+                </svg>
+            ),
+            Award: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                </svg>
+            ),
+            Info: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/>
+                </svg>
+            ),
+            Check: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            ),
+            HeartHandshake: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    <path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l1.9 1.73a1.86 1.86 0 0 0 2.63 0v0a1.86 1.86 0 0 0 0-2.63l-4.51-4.5"/>
+                </svg>
+            ),
+            ListChecks: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/><path d="m3 12 2 2 4-4"/>
+                </svg>
+            ),
+            Download: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+            ),
+            Sparkles: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/>
+                    <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5Z"/><path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/>
+                </svg>
+            ),
+            Refresh: (p) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M16 3h5v5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 21H3v-5"/>
+                </svg>
+            )
+        };
+
+        // --- PRESET COACH PROFILES FOR DEMO / CONVENIENCE ---
+        const PRESETS = {
+            sarah: {
+                coachName: "Sarah Jenkins",
+                roleType: "Health Coach",
+                quarter: "Q2 2026",
+                metrics: { engagement: '84', ketones: '29' },
+                timeMetrics: { sparkHours: "5.8", messageTime: "4.2", callLength: "19", pto: "None Taken", trainingCompletion: "100%", calendarManagement: "Flawless" },
+                coach: { observations: "Sarah's clinical engagement stands outstandingly high at 84%. Her members show impressive adherence with 29% registering therapeutic ketones (>= 0.3 mM) within their first 90 days, highlighting her mastery of the Virta Coach Approach." },
+                showUp: { observations: "Sarah model's C.O.H.A.D. brilliantly by proactively communicating calendar changes and providing deep support to peers. In Slack huddles, she actively cheers on peers and shares highly educational materials." },
+                time: { observations: "Maintains optimal workflow balance. Her Spark median hours (5.8h) and prompt response times (<5 hours) showcase excellent queue control. Member interactions are clear and action-focused." },
+                actionItems: { item1: "Mentor 2 newer coaches on queue priority frameworks during Q3.", item2: "Collaborate with Pod Lead to design a localized Ketone Adherence tip-sheet for new members." }
+            },
+            marcus: {
+                coachName: "Marcus Vance",
+                roleType: "Health Coach",
+                quarter: "Q2 2026",
+                metrics: { engagement: '76', ketones: '24' },
+                timeMetrics: { sparkHours: "4.5", messageTime: "7.1", callLength: "21", pto: "3 Days Planned", trainingCompletion: "100%", calendarManagement: "Updated" },
+                coach: { observations: "Marcus is exceeding both baseline standards. Engagement is solid at 76% and ketones are healthy at 24%. He balances direct clinical coaching with very strong peer support workflows." },
+                showUp: { observations: "Marcus brings authentic energy to skipped level alignments and Slack huddles. His communication is always respectful and directly addresses change in team protocols with maturity." },
+                time: { observations: "Median Spark hours sit consistently in the targets. Message reply averages around 7 hours; has room to improve response speed slightly during peak days." },
+                actionItems: { item1: "Focus on reducing average call times close to the 20-minute target mark.", item2: "Share one weekly key insight from coaching calls into the general Slack channel." }
+            },
+            elena: {
+                coachName: "Elena Rostova",
+                roleType: "Health Coach",
+                quarter: "Q2 2026",
+                metrics: { engagement: '68', ketones: '19' },
+                timeMetrics: { sparkHours: "3.2", messageTime: "9.5", callLength: "27", pto: "4 Days (Unplanned)", trainingCompletion: "85%", calendarManagement: "Needs Attention" },
+                coach: { observations: "Elena's metrics are currently behind targets (Engagement: 68%, Ketones: 19%). This appears to be linked directly to queue management constraints. However, her coaching technique during QA evaluations is clinically strong and highly empathetic." },
+                showUp: { observations: "Elena is warm and valued in the team. There is an opportunity to communicate more proactively and directly with leadership when queue sizes or clinical backlogs become overwhelming." },
+                time: { observations: "Spark hours are low (3.2 median). Message response times have stretched beyond the 8-hour target to 9.5 hours, and member calls average 27 minutes. We need to streamline call structure to optimize her daily bandwidth." },
+                actionItems: { item1: "Partner with Pod Lead for a co-coaching shadow session focused on strict 20-minute call boundaries.", item2: "Establish a daily morning queue-clearing routine to bring response times under 8 hours." }
+            }
+        };
+
+        // --- METRICS / COGNITIVE QUICK PHRASES ---
+        const SUGGESTION_CHIPS = {
+            coach: [
+                "Outstanding clinical engagement and member metabolic adherence.",
+                "Consistently applies the Coach Approach to motivate low-frequency loggers.",
+                "Maintains accurate clinical records and complies perfectly with safety workflows.",
+                "Exemplary collaboration with clinical providers during medication adjustment windows."
+            ],
+            showUp: [
+                "A true pillar of C.O.H.A.D.—always shares honest, constructive, and direct insights.",
+                "Exceptional agility navigating team shifts and scaling procedural protocols.",
+                "Proactively seeks feedback and instantly integrates recommendations into next calls.",
+                "Fosters team cohesion with active participation, Slack shoutouts, and positive skipped meetings."
+            ],
+            time: [
+                "Flawless queue management resulting in incredibly low median response delays.",
+                "Stays highly disciplined within the 4-7 hour Spark median targets.",
+                "Maximizes touchpoint quality while keeping call durations tightly focused around ~20 minutes.",
+                "Exceptional planning and communication regarding PTO coverage maps."
+            ]
+        };
+
+        // --- PROGRESS RADIAL COMPONENT ---
+        const RadialProgress = ({ value, label, target, type }) => {
+            const radius = 28;
+            const circumference = 2 * Math.PI * radius;
+            const displayValue = value === '' ? 0 : Number(value);
+            const safeValue = Math.min(Math.max(displayValue, 0), 100);
+            const offset = circumference - (safeValue / 100) * circumference;
+
+            // Compute target matching conditions
+            let matchesTarget = false;
+            if (type === 'engagement' && safeValue >= 75) matchesTarget = true;
+            if (type === 'ketones' && safeValue >= 25) matchesTarget = true;
+
+            const strokeColor = matchesTarget ? "#0058FF" : "#94A3B8";
+            const scoreClass = "absolute text-xs md:text-sm font-black " + (matchesTarget ? "text-[#0058FF]" : "text-gray-500");
+
+            return (
+                <div className="flex flex-col items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm transition-all hover:shadow-md">
+                    <div className="relative flex items-center justify-center cursor-help group" title={"Org target: " + target}>
+                        <svg className="w-16 h-16 md:w-20 md:h-20 transform -rotate-90">
+                            <circle cx="50%" cy="50%" r={radius} stroke="#F1F5F9" strokeWidth="6" fill="transparent" />
+                            <circle 
+                                cx="50%" cy="50%" r={radius} 
+                                stroke={strokeColor} strokeWidth="6" fill="transparent"
+                                strokeDasharray={circumference} strokeDashoffset={offset}
+                                className="transition-all duration-1000 ease-out"
+                                strokeLinecap="round" 
+                            />
+                        </svg>
+                        <span className={scoreClass}>{safeValue}%</span>
+                        {matchesTarget && (
+                           <div className="absolute -top-1 -right-1 bg-[#0058FF] text-white rounded-full p-0.5 shadow-sm">
+                               <Icons.Check size={10} />
+                           </div>
+                        )}
+                    </div>
+                    <span className="text-[10px] md:text-xs text-center mt-3 text-[#02162B] font-bold leading-tight">{label}</span>
+                    <span className="text-[9px] text-gray-500 font-medium mt-1">Target: {target}</span>
+                </div>
+            );
+        };
+
+        const SectionHeader = ({ icon: Icon, title, subtitle, color = "blue" }) => {
+            const colors = {
+                blue: "bg-[#0058FF]", navy: "bg-[#02162B]", cyan: "bg-[#38BDF8]"
+            };
+            return (
+                <div className="flex items-start gap-4 mb-6">
+                    <div className={colors[color] + " p-3 rounded-xl text-white shadow-md shrink-0"}>
+                        <Icon size={22} />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-extrabold text-[#02162B] leading-none mb-1">{title}</h2>
+                        <p className="text-xs text-gray-500 font-semibold leading-relaxed">{subtitle}</p>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP ---
+        function App() {
+            const [copied, setCopied] = useState(false);
+            const [toastMessage, setToastMessage] = useState("");
+            const [activeSiteTab, setActiveSiteTab] = useState('Elevate Quarterly Check-In Tool');
+            const [activeFormTab, setActiveFormTab] = useState('details');
+            const exportNodeRef = useRef(null);
+
+            const [data, setData] = useState({
+                coachName: '',
+                roleType: 'Health Coach',
+                quarter: 'Q2 2026',
+                date: new Date().toLocaleDateString(),
+                metrics: { engagement: '', ketones: '' },
+                timeMetrics: { sparkHours: '', messageTime: '', callLength: '', pto: '', trainingCompletion: '', calendarManagement: '' },
+                coach: { observations: '' },
+                showUp: { observations: '' },
+                time: { observations: '' },
+                actionItems: { item1: '', item2: '' }
+            });
+
+            // Handle Toast trigger
+            const triggerToast = (msg) => {
+                setToastMessage(msg);
+                setTimeout(() => setToastMessage(""), 4000);
+            };
+
+            const loadPreset = (presetKey) => {
+                const selected = PRESETS[presetKey];
+                if (selected) {
+                    setData(JSON.parse(JSON.stringify(selected)));
+                    triggerToast("Loaded profile preset for " + selected.coachName + "!");
+                }
+            };
+
+            const clearForm = () => {
+                setData({
+                    coachName: '',
+                    roleType: 'Health Coach',
+                    quarter: 'Q2 2026',
+                    date: new Date().toLocaleDateString(),
+                    metrics: { engagement: '', ketones: '' },
+                    timeMetrics: { sparkHours: '', messageTime: '', callLength: '', pto: '', trainingCompletion: '', calendarManagement: '' },
+                    coach: { observations: '' },
+                    showUp: { observations: '' },
+                    time: { observations: '' },
+                    actionItems: { item1: '', item2: '' }
+                });
+                triggerToast("Form reset to blank state.");
+            };
+
+            const appendPhrase = (section, phrase) => {
+                setData(prev => {
+                    const currentText = prev[section].observations;
+                    const spacing = currentText ? (currentText.endsWith(' ') ? '' : ' ') : '';
+                    return {
+                        ...prev,
+                        [section]: {
+                            ...prev[section],
+                            observations: currentText + spacing + phrase
+                        }
+                    };
+                });
+                triggerToast("Appended preset phrase!");
+            };
+
+            const handleMetricChange = (field, value) => {
+                if (value === '') {
+                    setData(prev => ({ ...prev, metrics: { ...prev.metrics, [field]: '' } }));
+                    return;
+                }
+                const numValue = Math.min(100, Math.max(0, Number(value)));
+                setData(prev => ({ ...prev, metrics: { ...prev.metrics, [field]: numValue } }));
+            };
+
+            const handleTimeMetricChange = (field, value) => {
+                setData(prev => ({ ...prev, timeMetrics: { ...prev.timeMetrics, [field]: value } }));
+            };
+
+            const handleTextChange = (category, field, value) => {
+                setData(prev => ({ ...prev, [category]: { ...prev[category], [field]: value } }));
+            };
+
+            const handleActionChange = (field, value) => {
+                setData(prev => ({ ...prev, actionItems: { ...prev.actionItems, [field]: value } }));
+            };
+
+            const handleCopy = () => {
+                if (!exportNodeRef.current) return;
+                const range = document.createRange();
+                range.selectNodeContents(exportNodeRef.current);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                try {
+                    document.execCommand('copy');
+                    setCopied(true);
+                    triggerToast("Summary copied to clipboard. Ready to paste into Lattice, Notion or Slack!");
+                    setTimeout(() => setCopied(false), 3000);
+                } catch (err) {
+                    console.error('Failed to copy text.', err);
+                    triggerToast("Failed to auto-copy. Please highlight preview content manually.");
+                } finally {
+                    selection.removeAllRanges();
+                }
+            };
+
+            const siteTabs = [
+                "What is Elevate?", 
+                "Elevate Expectations", 
+                "Elevate Quarterly Check-In Tool", 
+                "Resources"
+            ];
+
+            const formTabs = [
+                { id: 'details', label: 'Details', icon: Icons.Calendar },
+                { id: 'coach', label: 'Coach', icon: Icons.Activity },
+                { id: 'showUp', label: 'Show Up', icon: Icons.User },
+                { id: 'time', label: 'Time', icon: Icons.Clock },
+                { id: 'actions', label: 'Actions', icon: Icons.ListChecks }
+            ];
+
+            const goNextTab = () => {
+                const idx = formTabs.findIndex(t => t.id === activeFormTab);
+                if (idx < formTabs.length - 1) setActiveFormTab(formTabs[idx + 1].id);
+            };
+
+            const goPrevTab = () => {
+                const idx = formTabs.findIndex(t => t.id === activeFormTab);
+                if (idx > 0) setActiveFormTab(formTabs[idx - 1].id);
+            };
+
+            return (
+                <div className="bg-[#F8FAFC] text-gray-800 font-sans w-full min-h-screen flex flex-col antialiased">
+                    
+                    {/* TOAST NOTIFICATION CONTAINER */}
+                    {toastMessage && (
+                        <div className="fixed top-5 right-5 z-[9999] bg-[#02162B] text-white text-xs md:text-sm px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-blue-500/30 animate-fade-in">
+                            <Icons.Sparkles className="text-[#38BDF8] shrink-0" size={16} />
+                            <span>{toastMessage}</span>
+                        </div>
+                    )}
+
+                    {/* COHAD DAILY ASPIRATION BANNER */}
+                    <div className="w-full bg-gradient-to-r from-[#0058FF] via-[#38BDF8] to-[#0058FF] animate-gradient text-white py-2.5 px-4 shadow-md relative z-40 flex justify-center items-center gap-3">
+                         <Icons.HeartHandshake size={18} className="shrink-0" />
+                         <span className="text-[10px] md:text-xs font-black tracking-[0.2em] uppercase text-center">
+                            Daily Aspiration: C.O.H.A.D — Communicate Openly, Honestly, And Directly
+                         </span>
+                         <Icons.HeartHandshake size={18} className="shrink-0 hidden md:block" />
+                    </div>
+
+                    {/* HEADER BANNER */}
+                    <header className="w-full bg-[#02162B] relative overflow-hidden py-10 md:py-14 border-b-[6px] border-[#0058FF]">
+                        <div className="absolute inset-0 z-0 opacity-40">
+                           <svg viewBox="0 0 1200 400" className="w-full h-full object-cover">
+                                <path d="M0,250 C300,380 600,100 1200,300 L1200,400 L0,400 Z" fill="#0058FF" />
+                                <path d="M0,350 C400,200 800,420 1200,220 L1200,400 L0,400 Z" fill="#0A2540" />
+                                <circle cx="1050" cy="400" r="140" fill="#38BDF8" />
+                          </svg>
+                        </div>
+                        
+                        <div className="max-w-[1400px] mx-auto px-6 md:px-12 relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
+                            <div className="text-center md:text-left">
+                                <h1 className="text-4xl md:text-6xl font-black text-white tracking-widest mb-1">ELEVATE</h1>
+                                <p className="text-[#38BDF8] font-extrabold tracking-[0.3em] uppercase text-xs md:text-sm">Coaching & Leadership Hub</p>
+                            </div>
+                            <div className="flex flex-col items-center md:items-end">
+                                <span className="text-4xl md:text-6xl font-black text-white tracking-tighter lowercase opacity-90 select-none" style={{ letterSpacing: '-0.07em' }}>virta</span>
+                                <div className="mt-3 flex items-center gap-2 bg-white/10 border border-white/20 backdrop-blur-md px-4 py-1.5 rounded-full">
+                                    <Icons.ShieldPlus className="w-4 h-4 text-[#38BDF8]" />
+                                    <span className="text-white text-[10px] md:text-xs font-bold uppercase tracking-wider">Health Coach Org</span>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* NAVIGATION TABS */}
+                    <nav className="w-full border-b border-gray-200 bg-white sticky top-0 z-35 shadow-sm overflow-x-auto no-scrollbar">
+                        <div className="max-w-[1400px] mx-auto px-4 flex">
+                            {siteTabs.map(tab => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setActiveSiteTab(tab)}
+                                    className={`py-4 px-5 text-xs md:text-sm font-extrabold whitespace-nowrap transition-all border-b-4 ${
+                                        activeSiteTab === tab 
+                                            ? 'border-[#0058FF] text-[#02162B]' 
+                                            : 'border-transparent text-gray-500 hover:text-[#02162B] hover:bg-gray-50'
+                                    }`}
+                                >
+                                    {tab}
+                                </button>
+                            ))}
+                        </div>
+                    </nav>
+
+                    {/* MAIN CONTENT */}
+                    <main className="max-w-[1400px] mx-auto w-full p-4 md:p-8 flex-grow">
+                        
+                        {/* --- TAB: WHAT IS ELEVATE? --- */}
+                        {activeSiteTab === 'What is Elevate?' && (
+                            <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
+                                <div className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-gray-100 relative overflow-hidden">
+                                   <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full -mr-32 -mt-32 z-0 opacity-50"></div>
+                                   <div className="relative z-10">
+                                        <h2 className="text-3xl md:text-4xl font-black text-[#02162B] mb-6">Redefining Excellence</h2>
+                                        <p className="text-base md:text-lg text-gray-600 leading-relaxed mb-8">
+                                            Elevate is our shared language for performance. It's more than a cumulative score; it's a supportive framework designed to empower health coaches to achieve life-changing results for our members while fostering a team ecosystem centered on accountability, growth, and team collaboration.
+                                        </p>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                            <div className="bg-[#EFF6FF] p-6 rounded-2xl border border-blue-100 flex flex-col items-center text-center">
+                                                <Icons.Target className="w-10 h-10 text-[#0058FF] mb-4" />
+                                                <h3 className="font-extrabold text-[#02162B] mb-2 text-lg">Clear Bar</h3>
+                                                <p className="text-sm text-gray-600 leading-relaxed">Defined targets so every coach knows exactly what excellence looks like.</p>
+                                            </div>
+                                            <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center text-center">
+                                                <Icons.TrendingUp className="w-10 h-10 text-[#38BDF8] mb-4" />
+                                                <h3 className="font-extrabold text-[#02162B] mb-2 text-lg">Consistent Growth</h3>
+                                                <p className="text-sm text-gray-600 leading-relaxed">Continuous loops of positive feedback that translate signals into structured progress.</p>
+                                            </div>
+                                            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 flex flex-col items-center text-center">
+                                                <Icons.Award className="w-10 h-10 text-slate-700 mb-4" />
+                                                <h3 className="font-extrabold text-[#02162B] mb-2 text-lg">Fair Evaluation</h3>
+                                                <p className="text-sm text-gray-600 leading-relaxed">Calibrated metrics and signals that guarantee fairness across the coaching ecosystem.</p>
+                                            </div>
+                                        </div>
+                                   </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- TAB: ELEVATE EXPECTATIONS --- */}
+                        {activeSiteTab === 'Elevate Expectations' && (
+                            <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+                                <SectionHeader 
+                                    icon={Icons.BookOpen} 
+                                    title="The Three Pillars of Success" 
+                                    subtitle="The underlying expectations mapped directly to our operational signals which govern coach quality, output, and culture."
+                                />
+                                
+                                <div className="grid grid-cols-1 gap-6">
+                                    {[
+                                        { 
+                                            title: "How You Coach", 
+                                            icon: Icons.Activity,
+                                            color: "blue",
+                                            points: [
+                                                "Achieving metabolic health benchmarks: ≥75% new member engagement & 25% of members <90 days achieving average ketones ≥0.3 mM (Adapt day 14-90).",
+                                                "Delivering top-tier coaching quality by effectively mastering the Coach Approach and safety behaviors.",
+                                                "Exercising clinical judgment and adhering strictly to automated and manual medical escalations.",
+                                                "Collaborating proactively with provider pods and medical care staff to ensure unified member treatment."
+                                            ]
+                                        },
+                                        { 
+                                            title: "How You Show Up", 
+                                            icon: Icons.User,
+                                            color: "navy",
+                                            points: [
+                                                "Embodying core Virta corporate values and displaying C.O.H.A.D behaviors in every daily setting.",
+                                                "Communicating with team members, leads, and skipped managers in a respectful, clear, and preemptive manner.",
+                                                "Welcoming operational improvements with rapid adaptability and integrating leadership feedback into daily workflows.",
+                                                "Contributing constructively to general Slack channels, skipping boards, Skip level sessions, and mutual support systems."
+                                            ]
+                                        },
+                                        { 
+                                            title: "How You Use Your Time", 
+                                            icon: Icons.Clock,
+                                            color: "cyan",
+                                            points: [
+                                                "Allocating daily workflow optimally: target median Spark queue focus hours between 4.0 - 7.0 hours.",
+                                                "Meeting tight communication response times: addressing all backlog messages in ≤8 hours.",
+                                                "Respecting the clock during verbal alignments: managing clinical voice calls to average around ~20 minutes.",
+                                                "Exhibiting scheduling discipline: submitting complete PTO coverage maps in advance and completing compliance checklists on time."
+                                            ]
+                                        }
+                                    ].map((pillar, i) => (
+                                        <div key={i} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 flex flex-col md:flex-row gap-6 hover:shadow-md transition-shadow">
+                                            <div className={"p-4 rounded-2xl text-white h-fit self-start shrink-0 " + (pillar.color === 'blue' ? 'bg-[#0058FF]' : pillar.color === 'navy' ? 'bg-[#02162B]' : 'bg-[#38BDF8]')}>
+                                                <pillar.icon size={32} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-extrabold text-[#02162B] mb-4">{pillar.title}</h3>
+                                                <ul className="grid grid-cols-1 gap-y-3">
+                                                    {pillar.points.map((point, pi) => (
+                                                        <li key={pi} className="flex items-start gap-3 text-sm text-gray-600 leading-relaxed">
+                                                            <Icons.CheckCircle2 size={18} className="text-[#0058FF] mt-0.5 shrink-0" />
+                                                            <span>{point}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- TAB: RESOURCES --- */}
+                        {activeSiteTab === "Resources" && (
+                            <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                                        <div>
+                                            <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center mb-6">
+                                                <Icons.BookOpen className="text-[#0058FF] w-6 h-6" />
+                                            </div>
+                                            <h3 className="text-xl font-bold text-[#02162B] mb-2">Elevate Framework Hub</h3>
+                                            <p className="text-sm text-gray-500 leading-relaxed mb-6">
+                                                Access the master documentation, metrics definitions, and deep-dive signal criteria on our internal corporate Wiki.
+                                            </p>
+                                        </div>
+                                        <a href="https://www.notion.so/Elevate-Performance-Framework-for-Coaches-1cfe7ebf8f068078b016d25a98fa80b9" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 bg-[#0058FF] text-white rounded-xl text-xs font-bold text-center inline-flex items-center justify-center gap-2 hover:bg-blue-700 transition-all shadow-sm">
+                                            Open wiki on Notion <Icons.ChevronRight size={14} />
+                                        </a>
+                                    </div>
+
+                                    <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+                                        <h3 className="text-xl font-bold text-[#02162B] mb-4">Coaching Skill Checklist</h3>
+                                        <div className="space-y-3 text-sm">
+                                            {[
+                                                "QA Audit - Empathy Scale Implementation Guide",
+                                                "Safety Escalation Quick Guide (Ketoacidosis, Hyper/Hypoglycemia)",
+                                                "How to Structure a 20-Minute Coaching Session",
+                                                "Spark Queue Priority: Sorting and Filtering Best Practices",
+                                                "C.O.H.A.D. Conversational Starters for Peer Reviews"
+                                            ].map((item, idx) => (
+                                                <div key={idx} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition">
+                                                    <input type="checkbox" className="rounded text-[#0058FF] focus:ring-[#0058FF] h-4 w-4" />
+                                                    <span className="text-gray-700 text-xs font-semibold">{item}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- TAB: ELEVATE QUARTERLY CHECK-IN TOOL --- */}
+                        {activeSiteTab === 'Elevate Quarterly Check-In Tool' && (
+                            <div className="flex flex-col xl:flex-row gap-8 items-start animate-fade-in">
+                                
+                                {/* INPUT FORM SIDE */}
+                                <div className="w-full xl:w-5/12 bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden flex flex-col">
+                                    
+                                    {/* Presets and Controls Bar */}
+                                    <div className="bg-[#02162B] p-4 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-gray-800">
+                                        <div>
+                                            <span className="text-[10px] uppercase font-black text-blue-400 tracking-wider">Manager Quick Presets</span>
+                                            <p className="text-[9px] text-gray-400">Instantly populate standard templates for evaluation</p>
+                                        </div>
+                                        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+                                            <button onClick={() => loadPreset('sarah')} className="px-2.5 py-1 bg-white/10 hover:bg-white/20 transition rounded text-[10px] font-bold text-white flex items-center gap-1">
+                                                Exemplary
+                                            </button>
+                                            <button onClick={() => loadPreset('marcus')} className="px-2.5 py-1 bg-white/10 hover:bg-white/20 transition rounded text-[10px] font-bold text-white flex items-center gap-1">
+                                                Stable
+                                            </button>
+                                            <button onClick={() => loadPreset('elena')} className="px-2.5 py-1 bg-white/10 hover:bg-white/20 transition rounded text-[10px] font-bold text-white flex items-center gap-1">
+                                                Support Needed
+                                            </button>
+                                            <button onClick={clearForm} className="p-1 text-gray-400 hover:text-white transition" title="Clear values">
+                                                <Icons.Refresh size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Navigation tabs inside the form */}
+                                    <div className="bg-gray-50 flex overflow-x-auto no-scrollbar border-b border-gray-100">
+                                        {formTabs.map(tab => {
+                                            const Icon = tab.icon;
+                                            const tabClass = "flex-1 py-4 px-3 flex flex-col items-center justify-center transition-all min-w-[20%] border-b-2 " + (
+                                                activeFormTab === tab.id 
+                                                ? 'border-[#0058FF] text-[#02162B] bg-white font-black' 
+                                                : 'border-transparent text-gray-400 hover:text-gray-600 font-bold'
+                                            );
+                                            return (
+                                                <button
+                                                    key={tab.id}
+                                                    onClick={() => setActiveFormTab(tab.id)}
+                                                    className={tabClass}
+                                                >
+                                                    <Icon className="w-5 h-5 mb-1" />
+                                                    <span className="text-[10px] uppercase tracking-wider">{tab.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="p-6 md:p-8 flex-grow overflow-y-auto max-h-[650px] space-y-6">
+                                        
+                                        {/* DETAILS TAB */}
+                                        {activeFormTab === 'details' && (
+                                            <div className="space-y-6 animate-fade-in">
+                                                <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                                    <div className="flex items-center gap-2 mb-2 text-[#0058FF]">
+                                                        <Icons.Info size={16} />
+                                                        <span className="text-xs font-bold uppercase">Alignment Purpose</span>
+                                                    </div>
+                                                    <p className="text-xs text-blue-900 leading-relaxed font-semibold">
+                                                        This form aligns 1:1 reviews with Elevate milestones. Managers and coaches can check metrics, register observations, and design structured action plans to facilitate clinical mastery.
+                                                    </p>
+                                                </div>
+
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Coach Name</label>
+                                                        <input type="text" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#0058FF] outline-none transition text-sm font-semibold text-gray-700" 
+                                                            value={data.coachName} onChange={e => setData({...data, coachName: e.target.value})} placeholder="e.g. Sarah Jenkins" />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Role Type</label>
+                                                        <select className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#0058FF] outline-none transition cursor-pointer text-sm font-semibold text-gray-700"
+                                                            value={data.roleType} onChange={e => setData({...data, roleType: e.target.value})}>
+                                                            <option>Health Coach</option>
+                                                            <option>Manager / Pod Lead</option>
+                                                        </select>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-4">
+                                                        <div>
+                                                            <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Quarter</label>
+                                                            <input type="text" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#0058FF] outline-none transition text-sm font-semibold text-gray-700" 
+                                                                value={data.quarter} onChange={e => setData({...data, quarter: e.target.value})} />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Review Date</label>
+                                                            <input type="text" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#0058FF] outline-none transition text-sm font-semibold text-gray-700" 
+                                                                value={data.date} onChange={e => setData({...data, date: e.target.value})} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* COACH TAB */}
+                                        {activeFormTab === 'coach' && (
+                                            <div className="space-y-6 animate-fade-in">
+                                                <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                                                    <h3 className="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-4">Core Performance Metrics</h3>
+                                                    <div className="grid grid-cols-2 gap-4">
+                                                        {[
+                                                            { key: 'engagement', label: 'Engagement', target: '≥75%' },
+                                                            { key: 'ketones', label: 'Ketones Average (Day 14-90)', target: '≥25%' }
+                                                        ].map(metric => (
+                                                            <div key={metric.key} className="space-y-1">
+                                                                <label className="text-[10px] font-bold text-gray-600">{metric.label}</label>
+                                                                <div className="relative">
+                                                                    <input type="number" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-[#0058FF] text-sm font-bold text-gray-700"
+                                                                        value={data.metrics[metric.key]} onChange={e => handleMetricChange(metric.key, e.target.value)} />
+                                                                    <span className="absolute right-3 top-2.5 text-gray-400 text-sm">%</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                {/* Pre-written templates generator */}
+                                                <div>
+                                                    <span className="block text-xs font-extrabold text-gray-500 uppercase mb-2">Quick Observation Templates</span>
+                                                    <div className="flex flex-col gap-1.5 max-h-[140px] overflow-y-auto no-scrollbar border border-gray-100 p-2 rounded-xl bg-gray-50">
+                                                        {SUGGESTION_CHIPS.coach.map((phrase, idx) => (
+                                                            <button key={idx} onClick={() => appendPhrase('coach', phrase)} className="text-[11px] text-left text-gray-600 bg-white border border-gray-200 rounded-lg p-2 hover:border-[#0058FF] hover:text-[#0058FF] transition font-medium">
+                                                                + {phrase}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Detailed Observations</label>
+                                                    <textarea rows="4" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#02162B] outline-none resize-none text-sm font-semibold text-gray-700"
+                                                        value={data.coach.observations} onChange={e => handleTextChange('coach', 'observations', e.target.value)} 
+                                                        placeholder="Reflect on Empathy QA, safety triggers, provider synergy, and metabolic results..."></textarea>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* SHOW UP TAB */}
+                                        {activeFormTab === 'showUp' && (
+                                            <div className="space-y-6 animate-fade-in">
+                                                <div>
+                                                    <span className="block text-xs font-extrabold text-gray-500 uppercase mb-2">Quick Observation Templates</span>
+                                                    <div className="flex flex-col gap-1.5 max-h-[140px] overflow-y-auto no-scrollbar border border-gray-100 p-2 rounded-xl bg-gray-50">
+                                                        {SUGGESTION_CHIPS.showUp.map((phrase, idx) => (
+                                                            <button key={idx} onClick={() => appendPhrase('showUp', phrase)} className="text-[11px] text-left text-gray-600 bg-white border border-gray-200 rounded-lg p-2 hover:border-[#0058FF] hover:text-[#0058FF] transition font-medium">
+                                                                + {phrase}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Detailed Observations</label>
+                                                    <textarea rows="6" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#02162B] outline-none resize-none text-sm font-semibold text-gray-700"
+                                                        value={data.showUp.observations} onChange={e => handleTextChange('showUp', 'observations', e.target.value)}
+                                                        placeholder="Discuss C.O.H.A.D modeling, alignment during skips/huddles, peer gratitude shoutouts, and adaptability to scaling steps..."></textarea>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* TIME TAB */}
+                                        {activeFormTab === 'time' && (
+                                            <div className="space-y-6 animate-fade-in">
+                                                <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                                                    <h3 className="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-4">Workflow Performance Metrics</h3>
+                                                    <div className="grid grid-cols-2 gap-4">
+                                                        {[
+                                                            { key: 'sparkHours', label: 'Median Spark Hours', placeholder: "Target: 4.0 - 7.0h" },
+                                                            { key: 'messageTime', label: 'Response Delay', placeholder: "Target: ≤ 8h" },
+                                                            { key: 'callLength', label: 'Average Voice Call', placeholder: "Target: ~20 mins" },
+                                                            { key: 'pto', label: 'PTO Cover Maps', placeholder: "e.g., Planned & Logged" },
+                                                            { key: 'trainingCompletion', label: 'Compliance Trainings', placeholder: "Target: 100% on-time" },
+                                                            { key: 'calendarManagement', label: 'Calendar Block Updates', placeholder: "e.g., Kept updated" }
+                                                        ].map((metric) => (
+                                                            <div key={metric.key}>
+                                                                <label className="text-[10px] font-extrabold text-gray-600 uppercase">{metric.label}</label>
+                                                                <input type="text" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-[#0058FF] mt-1 text-xs font-bold text-gray-700" 
+                                                                    value={data.timeMetrics[metric.key]} onChange={e => handleTimeMetricChange(metric.key, e.target.value)} 
+                                                                    placeholder={metric.placeholder} />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <span className="block text-xs font-extrabold text-gray-500 uppercase mb-2">Quick Observation Templates</span>
+                                                    <div className="flex flex-col gap-1.5 max-h-[140px] overflow-y-auto no-scrollbar border border-gray-100 p-2 rounded-xl bg-gray-50">
+                                                        {SUGGESTION_CHIPS.time.map((phrase, idx) => (
+                                                            <button key={idx} onClick={() => appendPhrase('time', phrase)} className="text-[11px] text-left text-gray-600 bg-white border border-gray-200 rounded-lg p-2 hover:border-[#0058FF] hover:text-[#0058FF] transition font-medium">
+                                                                + {phrase}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-xs font-extrabold text-gray-500 uppercase mb-1">Detailed Observations</label>
+                                                    <textarea rows="4" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#02162B] outline-none resize-none text-sm font-semibold text-gray-700"
+                                                        value={data.time.observations} onChange={e => handleTextChange('time', 'observations', e.target.value)}
+                                                        placeholder="Reflect on queue clearing, focus blocks, training discipline, and PTO documentation maps..."></textarea>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* ACTIONS TAB */}
+                                        {activeFormTab === 'actions' && (
+                                            <div className="space-y-6 animate-fade-in">
+                                                <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                                    <div className="flex items-center gap-2 mb-2 text-[#0058FF]">
+                                                        <Icons.Target size={16} />
+                                                        <span className="text-xs font-bold uppercase">Structured Action Steps</span>
+                                                    </div>
+                                                    <p className="text-xs text-blue-900 leading-relaxed font-semibold">
+                                                        Co-design 1 to 2 targeted action items based on clinical performance metrics and workflow adjustments.
+                                                    </p>
+                                                </div>
+
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <label className="block text-xs font-extrabold text-[#0058FF] uppercase mb-1">Focus Item 1</label>
+                                                        <textarea rows="2" className="w-full p-4 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#0058FF] outline-none resize-none text-sm font-semibold text-gray-700 shadow-sm"
+                                                            value={data.actionItems.item1} onChange={e => handleActionChange('item1', e.target.value)}
+                                                            placeholder="Main milestone/clinical shift for next quarter..."></textarea>
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xs font-extrabold text-[#02162B] uppercase mb-1">Focus Item 2 (Optional)</label>
+                                                        <textarea rows="2" className="w-full p-4 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#02162B] outline-none resize-none text-sm font-semibold text-gray-700 shadow-sm"
+                                                            value={data.actionItems.item2} onChange={e => handleActionChange('item2', e.target.value)}
+                                                            placeholder="Secondary growth step or operational task..."></textarea>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Action Buttons for multi-tab progress */}
+                                    <div className="p-6 bg-gray-50 border-t border-gray-100 flex justify-between gap-4">
+                                        <button onClick={goPrevTab} disabled={activeFormTab === 'details'}
+                                            className={"flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-extrabold transition-all " + (activeFormTab === 'details' ? 'bg-transparent text-gray-300 cursor-not-allowed' : 'bg-white text-[#02162B] border border-gray-200 hover:bg-gray-100 shadow-sm')}>
+                                            <Icons.ChevronLeft size={18} /> Prev
+                                        </button>
+                                        
+                                        {activeFormTab !== 'actions' ? (
+                                            <button onClick={goNextTab} className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#02162B] hover:bg-slate-800 text-white rounded-xl text-sm font-extrabold shadow-lg transition-all">
+                                                Next <Icons.ChevronRight size={18} />
+                                            </button>
+                                        ) : (
+                                            <button onClick={handleCopy} className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#0058FF] hover:bg-blue-700 text-white rounded-xl text-sm font-extrabold shadow-lg transition-all">
+                                                {copied ? <Icons.CheckCircle2 size={18} /> : <Icons.Copy size={18} />}
+                                                {copied ? 'Copied summary!' : 'Copy Summary'}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* LIVE VISUAL PREVIEW SIDE */}
+                                <div className="w-full xl:w-7/12 flex flex-col gap-4">
+                                    <div className="flex justify-between items-center px-1">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div>
+                                            <span className="text-xs font-black text-gray-500 uppercase tracking-widest">Live Document Summary</span>
+                                        </div>
+                                        <button onClick={handleCopy} className="text-xs font-extrabold text-[#0058FF] flex items-center gap-1.5 hover:underline">
+                                            <Icons.Copy size={14} /> Copy to Clipboard
+                                        </button>
+                                    </div>
+
+                                    {/* High fidelity summary report sheet */}
+                                    <div className="bg-white rounded-3xl shadow-xl border border-gray-200 p-6 md:p-10 relative overflow-hidden min-h-[700px]">
+                                        {/* Background graphic styling elements */}
+                                        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-50 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none opacity-50"></div>
+                                        <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-cyan-50 to-transparent rounded-full -ml-20 -mb-20 pointer-events-none opacity-50"></div>
+                                        
+                                        <div className="relative z-10">
+                                            
+                                            {/* Report Title */}
+                                            <div className="flex flex-col md:flex-row md:items-end justify-between border-b-2 border-[#02162B] pb-6 mb-8 gap-4">
+                                                <div>
+                                                    <span className="text-xs font-black tracking-widest text-[#0058FF] uppercase">Performance Summary Sheet</span>
+                                                    <h2 className="text-2xl md:text-3xl font-black text-[#02162B] mt-1 tracking-tight">ELEVATE QUARTERLY ALIGNMENT</h2>
+                                                    <div className="flex flex-wrap gap-2 mt-4">
+                                                        <div className="bg-[#02162B] text-white px-3 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-2">
+                                                            <Icons.User size={12} className="text-[#38BDF8]" />
+                                                            {data.coachName || 'UNSPECIFIED TEAM MEMBER'}
+                                                        </div>
+                                                        <div className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-[11px] font-extrabold border border-blue-100 flex items-center gap-2">
+                                                            <Icons.Target size={12} />
+                                                            {data.quarter}
+                                                        </div>
+                                                        <div className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-2">
+                                                            <Icons.Calendar size={12} />
+                                                            {data.date}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="text-3xl font-black text-[#02162B] opacity-15 select-none leading-none">virta</div>
+                                            </div>
+
+                                            {/* Report Segment: How You Coach */}
+                                            <div className="mb-8">
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="bg-[#0058FF] p-2 rounded-lg text-white shadow-sm shrink-0">
+                                                        <Icons.Activity size={16} />
+                                                    </div>
+                                                    <h3 className="text-lg font-black text-[#02162B]">1. How You {data.roleType === 'Manager / Pod Lead' ? 'Lead' : 'Coach'}</h3>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-4 max-w-sm mb-4">
+                                                    <RadialProgress value={data.metrics.engagement} label="Member Engagement" target="≥75%" type="engagement" />
+                                                    <RadialProgress value={data.metrics.ketones} label="Ketones Average (Day 14-90)" target="≥25%" type="ketones" />
+                                                </div>
+                                                {data.coach.observations ? (
+                                                    <div className="bg-slate-50 border-l-4 border-[#0058FF] p-4 rounded-r-xl text-xs md:text-sm text-gray-700 font-semibold italic leading-relaxed whitespace-pre-wrap">
+                                                        "{data.coach.observations}"
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-gray-400 italic pl-1">Observations not loaded yet...</p>
+                                                )}
+                                            </div>
+
+                                            {/* Report Segment: How You Show Up */}
+                                            <div className="mb-8">
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="bg-[#02162B] p-2 rounded-lg text-white shadow-sm shrink-0">
+                                                        <Icons.User size={16} />
+                                                    </div>
+                                                    <h3 className="text-lg font-black text-[#02162B]">2. How You Show Up</h3>
+                                                </div>
+                                                {data.showUp.observations ? (
+                                                    <div className="bg-slate-50 border-l-4 border-[#02162B] p-4 rounded-r-xl text-xs md:text-sm text-gray-700 font-semibold italic leading-relaxed whitespace-pre-wrap">
+                                                        "{data.showUp.observations}"
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-gray-400 italic pl-1">Observations not loaded yet...</p>
+                                                )}
+                                            </div>
+
+                                            {/* Report Segment: How You Use Time */}
+                                            <div className="mb-8">
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="bg-[#38BDF8] p-2 rounded-lg text-white shadow-sm shrink-0">
+                                                        <Icons.Clock size={16} />
+                                                    </div>
+                                                    <h3 className="text-lg font-black text-[#02162B]">3. How You Use Time</h3>
+                                                </div>
+                                                
+                                                {/* Metrics tags summary */}
+                                                <div className="flex flex-wrap gap-2 mb-4">
+                                                    {Object.keys(data.timeMetrics).map((key) => {
+                                                        const val = data.timeMetrics[key];
+                                                        if (!val) return null;
+                                                        let label = key.replace(/([A-Z])/g, ' $1');
+                                                        if (key === 'sparkHours') label = 'Spark Hours';
+                                                        if (key === 'messageTime') label = 'Response delay';
+                                                        if (key === 'callLength') label = 'Call averages';
+                                                        if (key === 'pto') label = 'PTO status';
+                                                        if (key === 'trainingCompletion') label = 'Compliance training';
+                                                        if (key === 'calendarManagement') label = 'Calendar locks';
+                                                        
+                                                        return (
+                                                            <span key={key} className="bg-slate-100 text-slate-700 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border border-slate-200">
+                                                                {label}: <span className="text-[#0058FF]">{val}</span>
+                                                            </span>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {data.time.observations ? (
+                                                    <div className="bg-slate-50 border-l-4 border-[#38BDF8] p-4 rounded-r-xl text-xs md:text-sm text-gray-700 font-semibold italic leading-relaxed whitespace-pre-wrap">
+                                                        "{data.time.observations}"
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-gray-400 italic pl-1">Observations not loaded yet...</p>
+                                                )}
+                                            </div>
+
+                                            {/* Report Segment: Action Plan */}
+                                            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 md:p-6">
+                                                <div className="flex items-center gap-3 mb-4 border-b border-slate-200 pb-3">
+                                                    <div className="bg-gray-800 p-2 rounded-lg text-white shadow-sm shrink-0">
+                                                        <Icons.Target size={16} />
+                                                    </div>
+                                                    <h3 className="text-base font-extrabold text-[#02162B]">4. Quarterly Action Plan Milestones</h3>
+                                                </div>
+                                                
+                                                <div className="space-y-3">
+                                                    {data.actionItems.item1 ? (
+                                                        <div className="flex items-start gap-3">
+                                                            <Icons.CheckCircle2 size={16} className="text-[#0058FF] shrink-0 mt-0.5" />
+                                                            <p className="text-xs md:text-sm font-bold text-[#02162B]">Focus Step 1: <span className="font-semibold text-gray-600 block mt-1 leading-relaxed">{data.actionItems.item1}</span></p>
+                                                        </div>
+                                                    ) : null}
+
+                                                    {data.actionItems.item2 ? (
+                                                        <div className="flex items-start gap-3 border-t border-slate-100 pt-3">
+                                                            <Icons.CheckCircle2 size={16} className="text-slate-500 shrink-0 mt-0.5" />
+                                                            <p className="text-xs md:text-sm font-bold text-[#02162B]">Focus Step 2: <span className="font-semibold text-gray-600 block mt-1 leading-relaxed">{data.actionItems.item2}</span></p>
+                                                        </div>
+                                                    ) : null}
+
+                                                    {!data.actionItems.item1 && !data.actionItems.item2 && (
+                                                        <p className="text-xs text-gray-400 italic pl-1">No action items plotted for this review sequence.</p>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* HIDDEN EXPORT CONTENT FOR CLIPBOARD COPYING */}
+                    <div id="export-content" ref={exportNodeRef} style={{ position: 'fixed', top: '-9999px', opacity: 0 }}>
+                        <h2>ELEVATE PERFORMANCE REVIEW: {data.coachName || 'UNSPECIFIED COACH'}</h2>
+                        <p><strong>Review Period:</strong> {data.quarter} | <strong>Date:</strong> {data.date}</p>
+                        <p><strong>Role Profile:</strong> {data.roleType}</p>
+                        <hr />
+                        <h3>1. HOW YOU COACH / LEAD</h3>
+                        <ul>
+                            <li>% Member Clinical Engagement: {data.metrics.engagement || '0'}% (Standard: &ge;75%)</li>
+                            <li>% Members Experiencing Therapeutic Ketones (Day 14-90): {data.metrics.ketones || '0'}% (Standard: &ge;25%)</li>
+                        </ul>
+                        <p><strong>Observations:</strong> {data.coach.observations || 'N/A'}</p>
+                        <hr />
+                        <h3>2. HOW YOU SHOW UP</h3>
+                        <p><strong>Observations:</strong> {data.showUp.observations || 'N/A'}</p>
+                        <hr />
+                        <h3>3. HOW YOU USE TIME / RESOURCES</h3>
+                        <p><strong>Workflow Health Indicators:</strong></p>
+                        <ul>
+                            <li>Spark Queue Focused Hours: {data.timeMetrics.sparkHours || 'N/A'} (Standard: 4-7h daily)</li>
+                            <li>Responsiveness Queue Delay: {data.timeMetrics.messageTime || 'N/A'} (Standard: &le;8h)</li>
+                            <li>Coaching Call Durations: {data.timeMetrics.callLength || 'N/A'} (Standard: ~20 mins)</li>
+                            <li>PTO Planning Status: {data.timeMetrics.pto || 'N/A'}</li>
+                            <li>Compliance Trainings Completed: {data.timeMetrics.trainingCompletion || 'N/A'}</li>
+                            <li>Calendar Lock Syncing: {data.timeMetrics.calendarManagement || 'N/A'}</li>
+                        </ul>
+                        <p><strong>Observations:</strong> {data.time.observations || 'N/A'}</p>
+                        <hr />
+                        <h3>4. CO-DESIGNED ACTION ITEMS</h3>
+                        <ol>
+                            <li><strong>Focus Milestone 1:</strong> {data.actionItems.item1 || 'N/A'}</li>
+                            <li><strong>Focus Milestone 2:</strong> {data.actionItems.item2 || 'N/A'}</li>
+                        </ol>
+                    </div>
+
+                    {/* FOOTER */}
+                    <footer className="w-full bg-[#02162B] py-8 border-t border-white/10 mt-auto">
+                        <div className="max-w-[1400px] mx-auto px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-white/40 text-[10px] font-bold uppercase tracking-[0.2em]">
+                            <span>© 2026 Virta Health Coaching Organization</span>
+                            <div className="flex gap-6">
+                                <a href="#" className="hover:text-[#38BDF8] transition-colors">Privacy Principles</a>
+                                <a href="#" className="hover:text-[#38BDF8] transition-colors">Code of Conduct</a>
+                                <a href="#" className="hover:text-[#38BDF8] transition-colors">Internal Wiki</a>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
